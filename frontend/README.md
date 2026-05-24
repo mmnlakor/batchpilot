@@ -1,6 +1,6 @@
 # BatchPilot Frontend
 
-Angular frontend workspace for BatchPilot.
+Angular frontend workspace for BatchPilot. CI builds on push to `dev` and `prod`.
 
 ## Stack
 
