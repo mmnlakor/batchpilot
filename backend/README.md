@@ -27,6 +27,8 @@ Only `batchpilot-app` is executable.
 
 ## Build
 
+CI runs on push/PR to `dev` and `prod` via GitHub Actions.
+
 ```bash
 cd backend
 mvn verify
