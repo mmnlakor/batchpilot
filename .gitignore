@@ -46,7 +46,9 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-# Secrets and credentials
+# Local H2 database files
+data/
+
 .env
 .env.*
 !.env.example

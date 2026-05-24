@@ -4,9 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest(properties = {
-    "spring.ai.model.chat=none"
-})
+@SpringBootTest
 @ActiveProfiles("test")
 class BatchPilotApplicationTests {
 

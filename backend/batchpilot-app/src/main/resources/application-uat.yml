@@ -5,6 +5,10 @@ spring:
     username: ${BATCHPILOT_DB_USER:batchpilot}
     password: ${BATCHPILOT_DB_PASSWORD:batchpilot}
 
+  batch:
+    jdbc:
+      initialize-schema: always
+
 logging:
   level:
     com.batchpilot: INFO

@@ -6,7 +6,6 @@
 
 - [x] Maven multi-module backend structure
 - [x] Documentation (architecture, API contract, roadmap)
-- [x] Docker Compose for PostgreSQL and Ollama
 - [x] GitHub Actions CI placeholders
 - [x] Spring Boot application skeleton with profiles
 
@@ -30,7 +29,7 @@
 
 - [ ] PostgreSQL profile configuration (`uat`, `prod`)
 - [ ] Complete Flyway migration set
-- [ ] Docker Compose integration test against PostgreSQL
+- [ ] PostgreSQL profile integration test
 - [ ] Connection pooling (HikariCP) tuning
 
 ### M4 — Spring AI Integration
@@ -74,4 +73,4 @@
 2. Trigger a run and observe step-by-step execution status.
 3. Execute a Spring Batch job as part of a workflow step.
 4. Chat with AI about workflow status using MCP tools.
-5. Run the full stack locally with Docker Compose + H2 or PostgreSQL.
+5. Run the full stack locally with H2 or PostgreSQL.

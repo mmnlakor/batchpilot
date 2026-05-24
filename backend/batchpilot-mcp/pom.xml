@@ -28,6 +28,22 @@
             <artifactId>batchpilot-shared</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.batchpilot</groupId>
+            <artifactId>batchpilot-workflow</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.batchpilot</groupId>
+            <artifactId>batchpilot-runtime</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>

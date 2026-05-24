@@ -5,12 +5,14 @@ spring:
     username: sa
     password:
 
+  h2:
+    console:
+      enabled: false
+
   batch:
     jdbc:
       initialize-schema: always
 
-  ai:
-    ollama:
-      chat:
-        options:
-          model: llama3
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.ollama.autoconfigure.OllamaChatAutoConfiguration

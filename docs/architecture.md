@@ -80,7 +80,7 @@ Connection properties for UAT/prod are supplied via environment variables:
 
 ## AI Integration
 
-Spring AI connects to a local or remote Ollama instance (see `infra/docker-compose.yml`). The `batchpilot-ai` module wraps model interactions; `batchpilot-mcp` exposes structured tools that AI agents can invoke.
+Spring AI connects to a local or remote Ollama instance. The `batchpilot-ai` module wraps model interactions; `batchpilot-mcp` exposes structured tools that AI agents can invoke.
 
 Default Ollama base URL: `http://localhost:11434`
 
