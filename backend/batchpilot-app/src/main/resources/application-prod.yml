@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${BATCHPILOT_DB_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${BATCHPILOT_DB_USER}
+    password: ${BATCHPILOT_DB_PASSWORD}
+
+logging:
+  level:
+    com.batchpilot: WARN
+    root: WARN
