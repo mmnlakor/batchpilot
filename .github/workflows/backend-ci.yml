@@ -5,17 +5,11 @@ on:
     branches: [dev, prod]
     paths:
       - 'backend/**'
-      - 'mvnw'
-      - 'mvnw.cmd'
-      - '.mvn/**'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [dev, prod]
     paths:
       - 'backend/**'
-      - 'mvnw'
-      - 'mvnw.cmd'
-      - '.mvn/**'
       - '.github/workflows/backend-ci.yml'
 
 jobs:
@@ -32,6 +26,8 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
+          cache-dependency-path: backend/**/pom.xml
 
       - name: Build and test
-        run: ./mvnw -B clean verify
+        working-directory: backend
+        run: mvn -B clean verify
