@@ -2,8 +2,6 @@
 
 BatchPilot is a workflow orchestration control plane built on **Spring Batch**. You define multi-step workflows, trigger runs, connect external data sources, and operate the platform through a REST API and an Angular UI—with optional **Spring AI** chat and **MCP** tools for automation.
 
-![BatchPilot UI demo](frontend/public/batchpilot-demo.gif)
-
 ## What you can do
 
 - **Design workflows** — Steps with types `BATCH_JOB`, `TRANSFORM`, and `CONDITION`, plus dependency edges between steps.
