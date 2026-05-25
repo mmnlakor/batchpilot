@@ -2,9 +2,21 @@
 
 Base URL: `/api/v1`
 
-OpenAPI spec (runtime): `/v3/api-docs`
+OpenAPI spec (runtime): `/v3/api-docs`  
+Swagger UI: `/swagger-ui.html`
 
-All endpoints below are placeholders. Request/response shapes will be refined as modules are implemented.
+All collection endpoints return `PageResponse<T>`:
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 20,
+  "totalElements": 0
+}
+```
+
+Query parameters `page` (default `0`) and `size` (default `20`) apply to paginated endpoints.
 
 ---
 
@@ -12,9 +24,11 @@ All endpoints below are placeholders. Request/response shapes will be refined as
 
 ### `GET /api/v1/workflows`
 
-List all workflow definitions.
+List workflow definitions.
 
-**Response 200:**
+**Query params:** `status` (optional), `page`, `size`
+
+**Response 200:** `PageResponse<WorkflowResponse>`
 
 ```json
 {
@@ -25,15 +39,25 @@ List all workflow definitions.
       "description": "string",
       "version": 1,
       "status": "DRAFT | ACTIVE | ARCHIVED",
+      "steps": [
+        {
+          "id": "step-id",
+          "name": "string",
+          "type": "BATCH_JOB | TRANSFORM | CONDITION",
+          "dependsOn": ["other-step-id"]
+        }
+      ],
       "createdAt": "2026-01-01T00:00:00Z",
       "updatedAt": "2026-01-01T00:00:00Z"
     }
   ],
   "page": 0,
   "size": 20,
-  "totalElements": 0
+  "totalElements": 1
 }
 ```
+
+Note: `version` is the workflow business version. Optimistic locking uses a separate `lockVersion` column in persistence and is not exposed in API responses.
 
 ### `POST /api/v1/workflows`
 
@@ -47,75 +71,36 @@ Create a workflow definition.
   "description": "string",
   "steps": [
     {
-      "id": "string",
+      "id": "step-id",
       "name": "string",
-      "type": "BATCH_JOB | TRANSFORM | CONDITION",
-      "dependsOn": ["step-id"]
+      "type": "BATCH_JOB",
+      "dependsOn": []
     }
   ]
 }
 ```
 
-**Response 201:** Workflow object (same shape as list item + `steps`).
+**Response 201:** `WorkflowResponse`
 
 ### `GET /api/v1/workflows/{id}`
 
-Retrieve a single workflow by ID.
+Retrieve a single workflow.
 
-**Response 200:** Workflow object with steps.
+**Response 200:** `WorkflowResponse`
 
 ### `PUT /api/v1/workflows/{id}`
 
-Update a workflow definition.
+Update a workflow definition. Increments business `version`.
 
-**Response 200:** Updated workflow object.
+**Request:** Same shape as create.
+
+**Response 200:** `WorkflowResponse`
 
 ### `DELETE /api/v1/workflows/{id}`
 
-Archive a workflow.
+Archive a workflow (sets status to `ARCHIVED`).
 
 **Response 204:** No content.
-
----
-
-## Jobs
-
-### `GET /api/v1/jobs`
-
-List registered Spring Batch jobs.
-
-**Response 200:**
-
-```json
-{
-  "content": [
-    {
-      "id": "uuid",
-      "name": "string",
-      "workflowId": "uuid",
-      "stepName": "string",
-      "status": "REGISTERED"
-    }
-  ]
-}
-```
-
-### `POST /api/v1/jobs`
-
-Register a new batch job against a workflow step.
-
-**Request:**
-
-```json
-{
-  "name": "string",
-  "workflowId": "uuid",
-  "stepName": "string",
-  "jobConfiguration": {}
-}
-```
-
-**Response 201:** Job object.
 
 ---
 
@@ -125,9 +110,9 @@ Register a new batch job against a workflow step.
 
 List workflow execution runs.
 
-**Query params:** `workflowId`, `status`, `page`, `size`
+**Query params:** `workflowId` (optional), `status` (optional), `page`, `size`
 
-**Response 200:**
+**Response 200:** `PageResponse<RunResponse>`
 
 ```json
 {
@@ -135,18 +120,22 @@ List workflow execution runs.
     {
       "id": "uuid",
       "workflowId": "uuid",
-      "status": "PENDING | RUNNING | COMPLETED | FAILED | CANCELLED",
+      "status": "RUNNING | COMPLETED | FAILED | CANCELLED",
       "startedAt": "2026-01-01T00:00:00Z",
       "completedAt": "2026-01-01T00:00:00Z",
       "steps": [
         {
-          "stepId": "string",
-          "status": "PENDING | RUNNING | COMPLETED | FAILED | SKIPPED",
-          "batchJobExecutionId": 123
+          "stepId": "step-id",
+          "status": "PENDING | RUNNING | COMPLETED | FAILED",
+          "batchJobExecutionId": 123,
+          "errorMessage": null
         }
       ]
     }
-  ]
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
 }
 ```
 
@@ -163,27 +152,50 @@ Trigger a workflow run.
 }
 ```
 
-**Response 202:**
+**Response 202:** `RunResponse`
 
-```json
-{
-  "id": "uuid",
-  "workflowId": "uuid",
-  "status": "PENDING"
-}
-```
+If any node fails during execution, run `status` is `FAILED`. If all nodes complete, `status` is `COMPLETED`.
 
 ### `GET /api/v1/runs/{id}`
 
 Get run status and step details.
 
-**Response 200:** Run object.
+**Response 200:** `RunResponse`
 
 ### `POST /api/v1/runs/{id}/cancel`
 
 Cancel a running workflow.
 
-**Response 200:** Updated run object with `status: CANCELLED`.
+**Response 200:** `RunResponse` with `status: CANCELLED`
+
+---
+
+## Jobs
+
+### `GET /api/v1/jobs`
+
+List registered Spring Batch jobs.
+
+**Query params:** `page`, `size`
+
+**Response 200:** `PageResponse<JobResponse>`
+
+```json
+{
+  "content": [
+    {
+      "id": "sampleBatchJob",
+      "name": "sampleBatchJob",
+      "workflowId": null,
+      "stepName": "sampleBatchStep",
+      "status": "REGISTERED"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
+}
+```
 
 ---
 
@@ -193,7 +205,9 @@ Cancel a running workflow.
 
 List registered datasources.
 
-**Response 200:**
+**Query params:** `page`, `size`
+
+**Response 200:** `PageResponse<DatasourceResponse>`
 
 ```json
 {
@@ -201,13 +215,28 @@ List registered datasources.
     {
       "id": "uuid",
       "name": "string",
-      "type": "POSTGRESQL | MYSQL | H2 | CSV | S3",
+      "type": "H2 | POSTGRESQL | ORACLE | MYSQL | SQLSERVER | REST | FILE | S3",
       "status": "ACTIVE | INACTIVE",
-      "createdAt": "2026-01-01T00:00:00Z"
+      "connectionProperties": {
+        "url": "jdbc:postgresql://localhost/db",
+        "username": "user",
+        "password": "****"
+      },
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z"
     }
-  ]
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
 }
 ```
+
+Secret fields (`password`, `secret`, `apiKey`, `token`, etc.) are masked as `****` in responses.
+
+### `GET /api/v1/datasources/{id}`
+
+**Response 200:** `DatasourceResponse`
 
 ### `POST /api/v1/datasources`
 
@@ -227,7 +256,33 @@ Register a datasource.
 }
 ```
 
-**Response 201:** Datasource object (password masked).
+**Response 201:** `DatasourceResponse` (secrets masked)
+
+### `PUT /api/v1/datasources/{id}`
+
+Update a datasource.
+
+**Request:**
+
+```json
+{
+  "name": "string",
+  "type": "POSTGRESQL",
+  "connectionProperties": {
+    "url": "string",
+    "username": "string",
+    "password": "string"
+  }
+}
+```
+
+**Response 200:** `DatasourceResponse`
+
+### `DELETE /api/v1/datasources/{id}`
+
+Deactivate a datasource (sets status to `INACTIVE`).
+
+**Response 204:** No content.
 
 ### `POST /api/v1/datasources/{id}/test`
 
@@ -273,9 +328,61 @@ Send a chat completion request.
     "role": "assistant",
     "content": "string"
   },
-  "toolCalls": []
+  "toolCalls": [
+    {
+      "name": "list_workflows",
+      "arguments": {}
+    }
+  ]
 }
 ```
+
+### `GET /api/v1/ai/providers`
+
+List configured model providers.
+
+**Query params:** `page`, `size`
+
+**Response 200:** `PageResponse<ModelProviderConfigResponse>`
+
+```json
+{
+  "content": [
+    {
+      "id": "uuid",
+      "name": "Local Ollama",
+      "providerType": "OLLAMA | MISTRAL | HUGGING_FACE",
+      "modelName": "llama3",
+      "baseUrl": "http://localhost:11434",
+      "properties": {},
+      "active": true,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
+}
+```
+
+### `POST /api/v1/ai/providers`
+
+Register a model provider configuration.
+
+**Request:**
+
+```json
+{
+  "name": "Local Ollama",
+  "providerType": "OLLAMA",
+  "modelName": "llama3",
+  "baseUrl": "http://localhost:11434",
+  "properties": {}
+}
+```
+
+**Response 201:** `ModelProviderConfigResponse`
 
 ---
 
@@ -320,9 +427,39 @@ Invoke an MCP tool.
 }
 ```
 
+### `GET /api/v1/mcp/audit-logs`
+
+List MCP tool invocation audit logs.
+
+**Query params:** `page`, `size`
+
+**Response 200:** `PageResponse<McpAuditLogResponse>`
+
+```json
+{
+  "content": [
+    {
+      "id": "uuid",
+      "toolName": "list_workflows",
+      "arguments": "{}",
+      "result": "{}",
+      "errorMessage": null,
+      "invokedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
+}
+```
+
 ---
 
 ## Health & Metadata
+
+### `GET /api/v1/health`
+
+Application health check.
 
 ### `GET /actuator/health`
 

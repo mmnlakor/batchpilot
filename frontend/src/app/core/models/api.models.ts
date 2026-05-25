@@ -1,19 +1,29 @@
 export interface PageResponse<T> {
   readonly content: readonly T[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+}
+
+export interface PageRequest {
   readonly page?: number;
   readonly size?: number;
-  readonly totalElements?: number;
+}
+
+export interface WorkflowFilters extends PageRequest {
+  readonly status?: WorkflowStatus;
 }
 
 export type WorkflowStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type WorkflowStepType = 'BATCH_JOB' | 'TRANSFORM' | 'CONDITION';
 
-export interface WorkflowSummary {
+export interface WorkflowResponse {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly version: number;
   readonly status: WorkflowStatus;
+  readonly steps: readonly WorkflowStep[];
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -25,9 +35,7 @@ export interface WorkflowStep {
   readonly dependsOn: readonly string[];
 }
 
-export interface Workflow extends WorkflowSummary {
-  readonly steps: readonly WorkflowStep[];
-}
+export type Workflow = WorkflowResponse;
 
 export interface CreateWorkflowRequest {
   readonly name: string;
@@ -42,25 +50,19 @@ export type JobStatus = 'REGISTERED';
 export interface Job {
   readonly id: string;
   readonly name: string;
-  readonly workflowId: string;
+  readonly workflowId: string | null;
   readonly stepName: string;
   readonly status: JobStatus;
 }
 
-export interface RegisterJobRequest {
-  readonly name: string;
-  readonly workflowId: string;
-  readonly stepName: string;
-  readonly jobConfiguration: Record<string, unknown>;
-}
-
-export type RunStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
-export type RunStepStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'SKIPPED';
+export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+export type RunStepStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
 export interface RunStep {
   readonly stepId: string;
   readonly status: RunStepStatus;
-  readonly batchJobExecutionId?: number;
+  readonly batchJobExecutionId: number | null;
+  readonly errorMessage: string | null;
 }
 
 export interface Run {
@@ -72,17 +74,9 @@ export interface Run {
   readonly steps: readonly RunStep[];
 }
 
-export interface RunSummary {
-  readonly id: string;
-  readonly workflowId: string;
-  readonly status: RunStatus;
-}
-
-export interface RunFilters {
+export interface RunFilters extends PageRequest {
   readonly workflowId?: string;
   readonly status?: RunStatus;
-  readonly page?: number;
-  readonly size?: number;
 }
 
 export interface TriggerRunRequest {
@@ -90,28 +84,28 @@ export interface TriggerRunRequest {
   readonly parameters: Record<string, unknown>;
 }
 
-export type DatasourceType = 'POSTGRESQL' | 'MYSQL' | 'H2' | 'CSV' | 'S3';
+export type DatasourceType = 'H2' | 'POSTGRESQL' | 'ORACLE' | 'MYSQL' | 'SQLSERVER' | 'REST' | 'FILE' | 'S3';
 export type DatasourceStatus = 'ACTIVE' | 'INACTIVE';
+
+export type ConnectionProperties = Record<string, string | number | boolean | null>;
 
 export interface Datasource {
   readonly id: string;
   readonly name: string;
   readonly type: DatasourceType;
   readonly status: DatasourceStatus;
+  readonly connectionProperties: ConnectionProperties;
   readonly createdAt: string;
+  readonly updatedAt: string;
 }
 
 export interface CreateDatasourceRequest {
   readonly name: string;
   readonly type: DatasourceType;
-  readonly connectionProperties: {
-    readonly url?: string;
-    readonly username?: string;
-    readonly password?: string;
-    readonly bucket?: string;
-    readonly path?: string;
-  };
+  readonly connectionProperties: ConnectionProperties;
 }
+
+export type UpdateDatasourceRequest = CreateDatasourceRequest;
 
 export interface DatasourceTestResult {
   readonly success: boolean;
@@ -119,7 +113,7 @@ export interface DatasourceTestResult {
   readonly latencyMs: number;
 }
 
-export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
+export type ChatRole = 'user' | 'assistant';
 
 export interface ChatMessage {
   readonly role: ChatRole;
@@ -136,7 +130,12 @@ export interface ChatResponse {
   readonly id: string;
   readonly model: string;
   readonly message: ChatMessage;
-  readonly toolCalls: readonly unknown[];
+  readonly toolCalls: readonly ChatToolCall[];
+}
+
+export interface ChatToolCall {
+  readonly name: string;
+  readonly arguments: Record<string, unknown>;
 }
 
 export interface McpTool {
@@ -163,19 +162,33 @@ export interface HealthResponse {
   readonly components?: Record<string, unknown>;
 }
 
-export interface ModelProvider {
+export type ModelProviderType = 'OLLAMA' | 'MISTRAL' | 'HUGGING_FACE';
+
+export interface ModelProviderConfig {
   readonly id: string;
   readonly name: string;
-  readonly type: 'OPENAI' | 'ANTHROPIC' | 'OLLAMA' | 'LOCAL';
-  readonly status: 'CONNECTED' | 'NEEDS_CONFIGURATION' | 'DISABLED';
-  readonly defaultModel: string;
+  readonly providerType: ModelProviderType;
+  readonly modelName: string;
+  readonly baseUrl: string;
+  readonly properties: Record<string, unknown>;
+  readonly active: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }
 
-export interface AuditLogEntry {
+export interface CreateModelProviderConfigRequest {
+  readonly name: string;
+  readonly providerType: ModelProviderType;
+  readonly modelName: string;
+  readonly baseUrl: string;
+  readonly properties: Record<string, unknown>;
+}
+
+export interface McpAuditLog {
   readonly id: string;
-  readonly actor: string;
-  readonly action: string;
-  readonly target: string;
-  readonly severity: 'INFO' | 'WARNING' | 'ERROR';
-  readonly createdAt: string;
+  readonly toolName: string;
+  readonly arguments: string;
+  readonly result: string;
+  readonly errorMessage: string | null;
+  readonly invokedAt: string;
 }

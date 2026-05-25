@@ -13,6 +13,7 @@ public record ModelProviderConfigResponse(
     String baseUrl,
     Map<String, String> properties,
     boolean active,
-    Instant createdAt
+    Instant createdAt,
+    Instant updatedAt
 ) {
 }

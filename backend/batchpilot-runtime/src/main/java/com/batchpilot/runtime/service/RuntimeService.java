@@ -10,6 +10,7 @@ import com.batchpilot.shared.enums.NodeType;
 import com.batchpilot.shared.enums.RunStatus;
 import com.batchpilot.shared.exception.BatchPilotException;
 import com.batchpilot.shared.exception.ResourceNotFoundException;
+import com.batchpilot.shared.util.PageUtils;
 import com.batchpilot.runtime.domain.NodeRun;
 import com.batchpilot.runtime.domain.WorkflowRun;
 import com.batchpilot.runtime.repository.NodeRunRepository;
@@ -40,18 +41,12 @@ public class RuntimeService {
 
     @Transactional(readOnly = true)
     public PageResponse<RunResponse> list(String workflowId, RunStatus status, int page, int size) {
-        List<WorkflowRun> runs = runRepository.findAll().stream()
+        List<RunResponse> all = runRepository.findAll().stream()
             .filter(run -> workflowId == null || workflowId.equals(run.getWorkflowId()))
             .filter(run -> status == null || status == run.getStatus())
-            .toList();
-
-        int from = Math.min(page * size, runs.size());
-        int to = Math.min(from + size, runs.size());
-        List<RunResponse> content = runs.subList(from, to).stream()
             .map(this::toResponse)
             .toList();
-
-        return new PageResponse<>(content, page, size, runs.size());
+        return PageUtils.paginate(all, page, size);
     }
 
     @Transactional(readOnly = true)
@@ -91,9 +86,9 @@ public class RuntimeService {
         }
         nodeRunRepository.saveAll(nodeRuns);
 
-        executeNodes(runId, nodes, nodeRuns);
+        boolean anyFailed = executeNodes(nodes, nodeRuns);
 
-        run.setStatus(RunStatus.COMPLETED);
+        run.setStatus(anyFailed ? RunStatus.FAILED : RunStatus.COMPLETED);
         run.setCompletedAt(Instant.now());
         runRepository.save(run);
 
@@ -115,7 +110,9 @@ public class RuntimeService {
         return getById(id);
     }
 
-    private void executeNodes(String runId, List<WorkflowNode> nodes, List<NodeRun> nodeRuns) {
+    boolean executeNodes(List<WorkflowNode> nodes, List<NodeRun> nodeRuns) {
+        boolean anyFailed = false;
+
         for (int i = 0; i < nodes.size(); i++) {
             WorkflowNode node = nodes.get(i);
             NodeRun nodeRun = nodeRuns.get(i);
@@ -125,18 +122,21 @@ public class RuntimeService {
 
             try {
                 if (node.getType() == NodeType.BATCH_JOB) {
-                    Long executionId = batchJobLauncher.launchSampleJob(runId, node.getNodeKey());
+                    Long executionId = batchJobLauncher.launchSampleJob(nodeRun.getWorkflowRunId(), node.getNodeKey());
                     nodeRun.setBatchJobExecutionId(executionId);
                 }
                 nodeRun.setStatus(NodeRunStatus.COMPLETED);
             } catch (Exception ex) {
                 nodeRun.setStatus(NodeRunStatus.FAILED);
                 nodeRun.setErrorMessage(ex.getMessage());
+                anyFailed = true;
             }
 
             nodeRun.setCompletedAt(Instant.now());
             nodeRunRepository.save(nodeRun);
         }
+
+        return anyFailed;
     }
 
     private RunResponse toResponse(WorkflowRun run) {

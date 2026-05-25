@@ -46,9 +46,9 @@
 - [ ] Tool invocation endpoint: `POST /api/v1/mcp/tools/{name}/invoke`
 - [ ] AI agent can invoke tools via chat
 
-### M6 — Lovable Angular Micro-Frontend
+### M6 — Codex Angular Frontend
 
-- [ ] Generate Angular shell app in `/frontend`
+- [ ] Angular application in `/frontend` (owned by Codex)
 - [ ] Workflow designer UI
 - [ ] Run monitoring dashboard
 - [ ] Datasource management UI

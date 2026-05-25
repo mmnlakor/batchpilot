@@ -2,6 +2,8 @@
 
 Angular frontend workspace for BatchPilot. CI builds on push to `dev` and `prod`.
 
+This frontend is maintained by Codex for the BatchPilot monorepo.
+
 ## Stack
 
 - Angular 19

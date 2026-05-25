@@ -1,13 +1,14 @@
 -- BatchPilot domain schema
 
 CREATE TABLE workflow_definition (
-    id          VARCHAR(36)  PRIMARY KEY,
-    name        VARCHAR(255) NOT NULL,
-    description TEXT,
-    version     INT          NOT NULL DEFAULT 1,
-    status      VARCHAR(32)  NOT NULL,
-    created_at  TIMESTAMP    NOT NULL,
-    updated_at  TIMESTAMP    NOT NULL
+    id           VARCHAR(36)  PRIMARY KEY,
+    name         VARCHAR(255) NOT NULL,
+    description  TEXT,
+    version      INT          NOT NULL DEFAULT 1,
+    status       VARCHAR(32)  NOT NULL,
+    created_at   TIMESTAMP    NOT NULL,
+    updated_at   TIMESTAMP    NOT NULL,
+    lock_version BIGINT       NOT NULL DEFAULT 0
 );
 
 CREATE TABLE workflow_node (
@@ -39,14 +40,14 @@ CREATE TABLE workflow_run (
 );
 
 CREATE TABLE node_run (
-    id                    VARCHAR(36) PRIMARY KEY,
-    workflow_run_id       VARCHAR(36) NOT NULL,
-    node_key              VARCHAR(128) NOT NULL,
-    status                VARCHAR(32) NOT NULL,
+    id                     VARCHAR(36) PRIMARY KEY,
+    workflow_run_id        VARCHAR(36) NOT NULL,
+    node_key               VARCHAR(128) NOT NULL,
+    status                 VARCHAR(32) NOT NULL,
     batch_job_execution_id BIGINT,
-    error_message         TEXT,
-    started_at            TIMESTAMP,
-    completed_at          TIMESTAMP,
+    error_message          TEXT,
+    started_at             TIMESTAMP,
+    completed_at           TIMESTAMP,
     CONSTRAINT fk_node_run_workflow_run FOREIGN KEY (workflow_run_id) REFERENCES workflow_run (id)
 );
 
@@ -56,7 +57,9 @@ CREATE TABLE datasource_connection (
     type                  VARCHAR(32)  NOT NULL,
     status                VARCHAR(32)  NOT NULL,
     connection_properties TEXT         NOT NULL,
-    created_at            TIMESTAMP    NOT NULL
+    created_at            TIMESTAMP    NOT NULL,
+    updated_at            TIMESTAMP    NOT NULL,
+    lock_version          BIGINT       NOT NULL DEFAULT 0
 );
 
 CREATE TABLE model_provider_config (
@@ -67,7 +70,9 @@ CREATE TABLE model_provider_config (
     base_url      VARCHAR(512),
     properties    TEXT,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,
-    created_at    TIMESTAMP    NOT NULL
+    created_at    TIMESTAMP    NOT NULL,
+    updated_at    TIMESTAMP    NOT NULL,
+    lock_version  BIGINT       NOT NULL DEFAULT 0
 );
 
 CREATE TABLE mcp_tool_audit_log (

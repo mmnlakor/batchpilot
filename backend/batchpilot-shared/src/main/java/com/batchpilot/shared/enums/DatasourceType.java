@@ -1,9 +1,12 @@
 package com.batchpilot.shared.enums;
 
 public enum DatasourceType {
-    POSTGRESQL,
-    MYSQL,
     H2,
-    CSV,
+    POSTGRESQL,
+    ORACLE,
+    MYSQL,
+    SQLSERVER,
+    REST,
+    FILE,
     S3
 }

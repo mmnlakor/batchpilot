@@ -2,6 +2,8 @@
 
 Maven multi-module modular monolith for workflow orchestration on Spring Batch.
 
+Persistence uses **Spring Data JDBC** (not JPA). See [../docs/architecture.md](../docs/architecture.md) for details.
+
 ## Modules
 
 | Module | Role |
@@ -84,9 +86,9 @@ export OLLAMA_BASE_URL=http://ollama-host:11434
 - `GET/POST/PUT/DELETE /api/v1/workflows`
 - `GET/POST /api/v1/runs`, `POST /api/v1/runs/{id}/cancel`
 - `GET /api/v1/jobs`
-- `GET/POST /api/v1/datasources`, `POST /api/v1/datasources/{id}/test`
+- `GET/POST/PUT/DELETE /api/v1/datasources`, `POST /api/v1/datasources/{id}/test`
 - `POST /api/v1/ai/chat`, `GET/POST /api/v1/ai/providers`
-- `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{name}/invoke`
+- `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{name}/invoke`, `GET /api/v1/mcp/audit-logs`
 
 See [../docs/api-contract.md](../docs/api-contract.md) for full contract details.
 

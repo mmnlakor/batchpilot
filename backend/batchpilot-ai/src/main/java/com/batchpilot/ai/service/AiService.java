@@ -2,12 +2,14 @@ package com.batchpilot.ai.service;
 
 import com.batchpilot.ai.domain.ModelProviderConfig;
 import com.batchpilot.ai.repository.ModelProviderConfigRepository;
+import com.batchpilot.shared.dto.PageResponse;
 import com.batchpilot.shared.dto.ai.ChatMessageDto;
 import com.batchpilot.shared.dto.ai.ChatRequest;
 import com.batchpilot.shared.dto.ai.ChatResponse;
+import com.batchpilot.shared.dto.ai.ChatToolCallDto;
 import com.batchpilot.shared.dto.ai.ModelProviderConfigRequest;
 import com.batchpilot.shared.dto.ai.ModelProviderConfigResponse;
-import com.batchpilot.shared.exception.ResourceNotFoundException;
+import com.batchpilot.shared.util.PageUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,12 +33,14 @@ public class AiService {
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
-    public List<ModelProviderConfigResponse> listConfigs() {
-        return configRepository.findAll().stream().map(this::toResponse).toList();
+    public PageResponse<ModelProviderConfigResponse> listConfigs(int page, int size) {
+        List<ModelProviderConfigResponse> all = configRepository.findAll().stream().map(this::toResponse).toList();
+        return PageUtils.paginate(all, page, size);
     }
 
     @Transactional
     public ModelProviderConfigResponse createConfig(ModelProviderConfigRequest request) {
+        Instant now = Instant.now();
         ModelProviderConfig config = ModelProviderConfig.builder()
             .id(UUID.randomUUID().toString())
             .name(request.name())
@@ -45,7 +49,8 @@ public class AiService {
             .baseUrl(request.baseUrl())
             .properties(toJson(request.properties()))
             .active(true)
-            .createdAt(Instant.now())
+            .createdAt(now)
+            .updatedAt(now)
             .build();
         configRepository.save(config);
         return toResponse(config);
@@ -71,10 +76,17 @@ public class AiService {
             content = "Echo: " + lastMessage.content();
         }
 
+        List<ChatToolCallDto> toolCalls = request.tools() == null
+            ? List.of()
+            : request.tools().stream()
+                .map(tool -> new ChatToolCallDto(tool, Map.of()))
+                .toList();
+
         return new ChatResponse(
             UUID.randomUUID().toString(),
             model,
-            new ChatMessageDto("assistant", content)
+            new ChatMessageDto("assistant", content),
+            toolCalls
         );
     }
 
@@ -87,7 +99,8 @@ public class AiService {
             config.getBaseUrl(),
             fromJson(config.getProperties()),
             config.isActive(),
-            config.getCreatedAt()
+            config.getCreatedAt(),
+            config.getUpdatedAt()
         );
     }
 

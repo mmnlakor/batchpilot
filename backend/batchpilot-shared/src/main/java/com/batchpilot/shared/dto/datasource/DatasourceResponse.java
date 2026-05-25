@@ -12,6 +12,7 @@ public record DatasourceResponse(
     DatasourceType type,
     DatasourceStatus status,
     Map<String, String> connectionProperties,
-    Instant createdAt
+    Instant createdAt,
+    Instant updatedAt
 ) {
 }

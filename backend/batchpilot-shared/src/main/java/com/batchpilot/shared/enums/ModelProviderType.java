@@ -2,6 +2,6 @@ package com.batchpilot.shared.enums;
 
 public enum ModelProviderType {
     OLLAMA,
-    OPENAI,
-    ANTHROPIC
+    MISTRAL,
+    HUGGING_FACE
 }

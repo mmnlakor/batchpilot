@@ -3,9 +3,12 @@ package com.batchpilot.mcp.service;
 import com.batchpilot.mcp.domain.McpToolAuditLog;
 import com.batchpilot.mcp.repository.McpToolAuditLogRepository;
 import com.batchpilot.mcp.tool.McpTool;
+import com.batchpilot.shared.dto.PageResponse;
+import com.batchpilot.shared.dto.mcp.McpAuditLogResponse;
 import com.batchpilot.shared.dto.mcp.McpToolInfo;
 import com.batchpilot.shared.dto.mcp.McpToolInvokeResponse;
 import com.batchpilot.shared.exception.ResourceNotFoundException;
+import com.batchpilot.shared.util.PageUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +35,15 @@ public class McpToolService {
         return tools.stream()
             .map(tool -> new McpToolInfo(tool.getName(), tool.getDescription(), tool.getInputSchema()))
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<McpAuditLogResponse> listAuditLogs(int page, int size) {
+        List<McpAuditLogResponse> all = auditLogRepository.findAll().stream()
+            .sorted(Comparator.comparing(McpToolAuditLog::getInvokedAt).reversed())
+            .map(this::toResponse)
+            .toList();
+        return PageUtils.paginate(all, page, size);
     }
 
     @Transactional
@@ -69,6 +82,17 @@ public class McpToolService {
                 .build());
             return new McpToolInvokeResponse(null, error);
         }
+    }
+
+    private McpAuditLogResponse toResponse(McpToolAuditLog log) {
+        return new McpAuditLogResponse(
+            log.getId(),
+            log.getToolName(),
+            log.getArguments(),
+            log.getResult(),
+            log.getErrorMessage(),
+            log.getInvokedAt()
+        );
     }
 
     private String toJson(Object value) {

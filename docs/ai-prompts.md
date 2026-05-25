@@ -1,6 +1,6 @@
 # BatchPilot AI Prompt Strategy
 
-This document defines prompt strategies for Cursor (backend development) and Lovable (frontend generation).
+This document defines prompt strategies for **Cursor** (backend development) and **Codex** (frontend development).
 
 ---
 
@@ -13,11 +13,16 @@ Use these guidelines when working on the BatchPilot backend in Cursor.
 ```
 You are working on BatchPilot, a modular monolith Spring Boot application.
 
+Ownership:
+- Cursor owns backend and repository structure (/backend)
+- Codex owns frontend (/frontend) — do not modify frontend in backend tasks
+
 Architecture:
 - 11 Maven modules under backend/
 - Only batchpilot-app is runnable (@SpringBootApplication)
 - Dependencies flow downward: app → api → capability modules → core → shared
 - No circular dependencies between modules
+- Spring Data JDBC (not JPA) for persistence
 - H2 for dev/test, PostgreSQL for uat/prod (Flyway migrations)
 - Spring AI + Ollama for AI, batchpilot-mcp for MCP tools
 
@@ -30,6 +35,7 @@ Rules:
 - Follow existing package naming: com.batchpilot.<module>
 - Add Flyway migrations for schema changes
 - Document new API endpoints in docs/api-contract.md
+- Collection endpoints must return PageResponse, not raw List
 ```
 
 ### Module-Specific Prompts
@@ -38,7 +44,7 @@ Rules:
 
 ```
 Implement in batchpilot-workflow (domain/service) and batchpilot-api (controller).
-Use batchpilot-core for repository interfaces.
+Use batchpilot-core for JDBC configuration.
 Add Flyway migration in batchpilot-app/src/main/resources/db/migration/.
 Update docs/api-contract.md with new endpoints.
 ```
@@ -56,6 +62,7 @@ Do not put @Configuration classes in batchpilot-app unless they are app-level on
 
 ```
 Implement in batchpilot-ai using Spring AI abstractions.
+Supported provider types: OLLAMA, MISTRAL, HUGGING_FACE.
 Configure Ollama via application.yml (spring.ai.ollama.base-url).
 If exposing as MCP tool, register in batchpilot-mcp.
 Update docs/mcp-tools.md.
@@ -71,9 +78,9 @@ Keep security module independent of batchpilot-api.
 
 ---
 
-## Lovable — Frontend Generation
+## Codex — Frontend Development
 
-Use this prompt when generating the Angular micro-frontend in `/frontend`.
+Use this prompt when working on the Angular frontend in `/frontend`.
 
 ### Initial Generation Prompt
 
@@ -81,7 +88,6 @@ Use this prompt when generating the Angular micro-frontend in `/frontend`.
 Create an Angular 19+ application for BatchPilot, a workflow orchestration platform.
 
 Requirements:
-- Micro-frontend architecture (module federation ready)
 - Consume REST API at http://localhost:8080/api/v1
 - OpenAPI spec available at http://localhost:8080/v3/api-docs
 
@@ -99,13 +105,14 @@ Design:
 - Use Angular Material or Tailwind CSS
 
 API endpoints (see docs/api-contract.md in repo):
-- GET/POST /api/v1/workflows
-- GET/POST /api/v1/runs
-- GET/POST /api/v1/datasources
-- POST /api/v1/ai/chat
-- GET /api/v1/mcp/tools
+- GET/POST/PUT/DELETE /api/v1/workflows
+- GET/POST /api/v1/runs, POST /api/v1/runs/{id}/cancel
+- GET/POST/PUT/DELETE /api/v1/datasources
+- GET /api/v1/jobs
+- POST /api/v1/ai/chat, GET/POST /api/v1/ai/providers
+- GET /api/v1/mcp/tools, GET /api/v1/mcp/audit-logs
 
-Do not implement backend logic. Generate frontend only in /frontend directory.
+Do not implement backend logic. Work in /frontend directory only.
 Use environment files for API base URL configuration.
 ```
 
@@ -136,4 +143,4 @@ Add cancel button calling POST /api/v1/runs/{id}/cancel.
 
 - Update this file when new modules or major features are added.
 - Keep Cursor context prompt in sync with actual module structure.
-- Keep Lovable prompt aligned with docs/api-contract.md.
+- Keep Codex prompt aligned with docs/api-contract.md.

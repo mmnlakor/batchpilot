@@ -6,6 +6,7 @@ import {
   ChatRequest,
   ChatResponse,
   CreateDatasourceRequest,
+  CreateModelProviderConfigRequest,
   CreateWorkflowRequest,
   Datasource,
   DatasourceTestResult,
@@ -13,20 +14,22 @@ import {
   InvokeMcpToolRequest,
   InvokeMcpToolResponse,
   Job,
+  McpAuditLog,
   McpToolsResponse,
+  ModelProviderConfig,
+  PageRequest,
   PageResponse,
-  RegisterJobRequest,
   Run,
   RunFilters,
-  RunSummary,
   TriggerRunRequest,
+  UpdateDatasourceRequest,
   UpdateWorkflowRequest,
   Workflow,
-  WorkflowStatus,
-  WorkflowSummary
+  WorkflowFilters,
+  WorkflowStatus
 } from '../models/api.models';
 
-const now = '2026-05-24T18:30:00Z';
+const now = '2026-05-25T10:00:00Z';
 
 @Injectable()
 export class MockBatchPilotApi extends BatchPilotApi {
@@ -37,13 +40,13 @@ export class MockBatchPilotApi extends BatchPilotApi {
       description: 'Pulls raw ledger files, validates balances, and publishes exception reports.',
       version: 4,
       status: 'ACTIVE',
-      createdAt: '2026-01-04T09:00:00Z',
-      updatedAt: now,
       steps: [
         { id: 'extract-ledger', name: 'Extract ledger rows', type: 'BATCH_JOB', dependsOn: [] },
         { id: 'normalize', name: 'Normalize fields', type: 'TRANSFORM', dependsOn: ['extract-ledger'] },
         { id: 'variance-check', name: 'Variance check', type: 'CONDITION', dependsOn: ['normalize'] }
-      ]
+      ],
+      createdAt: '2026-01-04T09:00:00Z',
+      updatedAt: now
     },
     {
       id: 'wf-customer-import',
@@ -51,33 +54,63 @@ export class MockBatchPilotApi extends BatchPilotApi {
       description: 'Imports customer updates from S3 and syncs them into operational stores.',
       version: 2,
       status: 'DRAFT',
+      steps: [
+        { id: 'fetch-file', name: 'Fetch file', type: 'BATCH_JOB', dependsOn: [] },
+        { id: 'dedupe', name: 'Dedupe customers', type: 'TRANSFORM', dependsOn: ['fetch-file'] }
+      ],
       createdAt: '2026-02-16T11:45:00Z',
-      updatedAt: '2026-05-22T12:05:00Z',
-      steps: [
-        { id: 'fetch-csv', name: 'Fetch CSV', type: 'BATCH_JOB', dependsOn: [] },
-        { id: 'dedupe', name: 'Dedupe customers', type: 'TRANSFORM', dependsOn: ['fetch-csv'] }
-      ]
-    },
+      updatedAt: '2026-05-22T12:05:00Z'
+    }
+  ];
+
+  private jobs: Job[] = [
+    { id: 'sampleBatchJob', name: 'sampleBatchJob', workflowId: null, stepName: 'sampleBatchStep', status: 'REGISTERED' },
     {
-      id: 'wf-risk-score',
-      name: 'Risk Score Refresh',
-      description: 'Refreshes model-ready risk features and records an audit checkpoint.',
-      version: 7,
-      status: 'ACTIVE',
-      createdAt: '2026-03-02T07:15:00Z',
-      updatedAt: '2026-05-24T06:15:00Z',
-      steps: [
-        { id: 'load-features', name: 'Load feature snapshot', type: 'BATCH_JOB', dependsOn: [] },
-        { id: 'score', name: 'Score accounts', type: 'TRANSFORM', dependsOn: ['load-features'] },
-        { id: 'publish', name: 'Publish risk bands', type: 'BATCH_JOB', dependsOn: ['score'] }
-      ]
+      id: 'ledgerExtractJob',
+      name: 'ledgerExtractJob',
+      workflowId: 'wf-nightly-ledger',
+      stepName: 'extract-ledger',
+      status: 'REGISTERED'
     }
   ];
 
   private datasources: Datasource[] = [
-    { id: 'ds-main-postgres', name: 'Core Postgres', type: 'POSTGRESQL', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
-    { id: 'ds-import-bucket', name: 'Imports S3 Bucket', type: 'S3', status: 'ACTIVE', createdAt: '2026-02-10T10:20:00Z' },
-    { id: 'ds-local-h2', name: 'Local H2 Sandbox', type: 'H2', status: 'INACTIVE', createdAt: '2026-03-12T14:25:00Z' }
+    {
+      id: 'ds-main-postgres',
+      name: 'Core Postgres',
+      type: 'POSTGRESQL',
+      status: 'ACTIVE',
+      connectionProperties: {
+        url: 'jdbc:postgresql://localhost/batchpilot',
+        username: 'batchpilot',
+        password: '****'
+      },
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: now
+    },
+    {
+      id: 'ds-import-bucket',
+      name: 'Imports S3 Bucket',
+      type: 'S3',
+      status: 'ACTIVE',
+      connectionProperties: {
+        bucket: 'batchpilot-imports',
+        token: '****'
+      },
+      createdAt: '2026-02-10T10:20:00Z',
+      updatedAt: '2026-05-20T08:30:00Z'
+    },
+    {
+      id: 'ds-file-drop',
+      name: 'File Drop',
+      type: 'FILE',
+      status: 'INACTIVE',
+      connectionProperties: {
+        path: '/data/imports'
+      },
+      createdAt: '2026-03-12T14:25:00Z',
+      updatedAt: '2026-05-18T14:25:00Z'
+    }
   ];
 
   private runs: Run[] = [
@@ -85,45 +118,85 @@ export class MockBatchPilotApi extends BatchPilotApi {
       id: 'run-1042',
       workflowId: 'wf-nightly-ledger',
       status: 'COMPLETED',
-      startedAt: '2026-05-24T01:00:00Z',
-      completedAt: '2026-05-24T01:17:31Z',
+      startedAt: '2026-05-25T01:00:00Z',
+      completedAt: '2026-05-25T01:17:31Z',
       steps: [
-        { stepId: 'extract-ledger', status: 'COMPLETED', batchJobExecutionId: 10421 },
-        { stepId: 'normalize', status: 'COMPLETED', batchJobExecutionId: 10422 },
-        { stepId: 'variance-check', status: 'COMPLETED', batchJobExecutionId: 10423 }
+        { stepId: 'extract-ledger', status: 'COMPLETED', batchJobExecutionId: 10421, errorMessage: null },
+        { stepId: 'normalize', status: 'COMPLETED', batchJobExecutionId: 10422, errorMessage: null },
+        { stepId: 'variance-check', status: 'COMPLETED', batchJobExecutionId: 10423, errorMessage: null }
       ]
     },
     {
       id: 'run-1041',
-      workflowId: 'wf-risk-score',
+      workflowId: 'wf-nightly-ledger',
       status: 'FAILED',
-      startedAt: '2026-05-24T00:15:00Z',
-      completedAt: '2026-05-24T00:21:04Z',
+      startedAt: '2026-05-25T00:15:00Z',
+      completedAt: '2026-05-25T00:21:04Z',
       steps: [
-        { stepId: 'load-features', status: 'COMPLETED', batchJobExecutionId: 10411 },
-        { stepId: 'score', status: 'FAILED', batchJobExecutionId: 10412 },
-        { stepId: 'publish', status: 'SKIPPED' }
+        { stepId: 'extract-ledger', status: 'COMPLETED', batchJobExecutionId: 10411, errorMessage: null },
+        { stepId: 'normalize', status: 'FAILED', batchJobExecutionId: 10412, errorMessage: 'Source row failed validation' },
+        { stepId: 'variance-check', status: 'PENDING', batchJobExecutionId: null, errorMessage: null }
       ]
     },
     {
       id: 'run-1040',
       workflowId: 'wf-customer-import',
       status: 'RUNNING',
-      startedAt: '2026-05-24T18:24:10Z',
+      startedAt: '2026-05-25T09:52:10Z',
       steps: [
-        { stepId: 'fetch-csv', status: 'COMPLETED', batchJobExecutionId: 10401 },
-        { stepId: 'dedupe', status: 'RUNNING', batchJobExecutionId: 10402 }
+        { stepId: 'fetch-file', status: 'COMPLETED', batchJobExecutionId: 10401, errorMessage: null },
+        { stepId: 'dedupe', status: 'RUNNING', batchJobExecutionId: 10402, errorMessage: null }
       ]
     }
   ];
 
-  listWorkflows(): Observable<PageResponse<WorkflowSummary>> {
-    return this.respond({
-      content: this.workflows.map(({ steps: _steps, ...workflow }) => workflow),
-      page: 0,
-      size: 20,
-      totalElements: this.workflows.length
-    });
+  private modelProviders: ModelProviderConfig[] = [
+    {
+      id: 'provider-ollama',
+      name: 'Local Ollama',
+      providerType: 'OLLAMA',
+      modelName: 'llama3',
+      baseUrl: 'http://localhost:11434',
+      properties: {},
+      active: true,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: now
+    },
+    {
+      id: 'provider-mistral',
+      name: 'Mistral Cloud',
+      providerType: 'MISTRAL',
+      modelName: 'mistral-large-latest',
+      baseUrl: 'https://api.mistral.ai',
+      properties: { apiKey: '****' },
+      active: false,
+      createdAt: '2026-03-15T09:30:00Z',
+      updatedAt: '2026-05-22T16:00:00Z'
+    }
+  ];
+
+  private mcpAuditLogs: McpAuditLog[] = [
+    {
+      id: 'audit-1',
+      toolName: 'list_workflows',
+      arguments: '{}',
+      result: '{"count":2}',
+      errorMessage: null,
+      invokedAt: '2026-05-25T09:55:00Z'
+    },
+    {
+      id: 'audit-2',
+      toolName: 'get_run_status',
+      arguments: '{"runId":"run-1041"}',
+      result: '{}',
+      errorMessage: 'Run step failed validation',
+      invokedAt: '2026-05-25T00:21:04Z'
+    }
+  ];
+
+  listWorkflows(filters: WorkflowFilters = {}): Observable<PageResponse<Workflow>> {
+    const content = this.workflows.filter((workflow) => filters.status === undefined || workflow.status === filters.status);
+    return this.respond(this.page(content, filters.page, filters.size));
   }
 
   createWorkflow(request: CreateWorkflowRequest): Observable<Workflow> {
@@ -162,23 +235,8 @@ export class MockBatchPilotApi extends BatchPilotApi {
     return this.respond(undefined);
   }
 
-  listJobs(): Observable<PageResponse<Job>> {
-    return this.respond({
-      content: [
-        { id: 'job-ledger-extract', name: 'ledgerExtractJob', workflowId: 'wf-nightly-ledger', stepName: 'Extract ledger rows', status: 'REGISTERED' },
-        { id: 'job-risk-publish', name: 'riskPublishJob', workflowId: 'wf-risk-score', stepName: 'Publish risk bands', status: 'REGISTERED' }
-      ]
-    });
-  }
-
-  registerJob(request: RegisterJobRequest): Observable<Job> {
-    return this.respond({
-      id: `job-${crypto.randomUUID()}`,
-      name: request.name,
-      workflowId: request.workflowId,
-      stepName: request.stepName,
-      status: 'REGISTERED'
-    });
+  listJobs(pageRequest: PageRequest = {}): Observable<PageResponse<Job>> {
+    return this.respond(this.page(this.jobs, pageRequest.page, pageRequest.size));
   }
 
   listRuns(filters: RunFilters = {}): Observable<PageResponse<Run>> {
@@ -187,19 +245,25 @@ export class MockBatchPilotApi extends BatchPilotApi {
       const matchesStatus = filters.status === undefined || run.status === filters.status;
       return matchesWorkflow && matchesStatus;
     });
-    return this.respond({ content, page: filters.page ?? 0, size: filters.size ?? 20, totalElements: content.length });
+    return this.respond(this.page(content, filters.page, filters.size));
   }
 
-  triggerRun(request: TriggerRunRequest): Observable<RunSummary> {
+  triggerRun(request: TriggerRunRequest): Observable<Run> {
+    const workflow = this.findWorkflow(request.workflowId);
     const run: Run = {
       id: `run-${crypto.randomUUID()}`,
       workflowId: request.workflowId,
-      status: 'PENDING',
+      status: 'RUNNING',
       startedAt: now,
-      steps: []
+      steps: workflow.steps.map((step, index) => ({
+        stepId: step.id,
+        status: index === 0 ? 'RUNNING' : 'PENDING',
+        batchJobExecutionId: index === 0 ? Date.now() : null,
+        errorMessage: null
+      }))
     };
     this.runs = [run, ...this.runs];
-    return this.respond({ id: run.id, workflowId: run.workflowId, status: run.status });
+    return this.respond(run);
   }
 
   getRun(id: string): Observable<Run> {
@@ -207,13 +271,18 @@ export class MockBatchPilotApi extends BatchPilotApi {
   }
 
   cancelRun(id: string): Observable<Run> {
-    const cancelled = { ...this.runs.find((run) => run.id === id), status: 'CANCELLED' as const, completedAt: now } as Run;
+    const existing = this.runs.find((run) => run.id === id) ?? this.runs[0];
+    const cancelled: Run = { ...existing, status: 'CANCELLED', completedAt: now };
     this.runs = this.runs.map((run) => (run.id === id ? cancelled : run));
     return this.respond(cancelled);
   }
 
-  listDatasources(): Observable<PageResponse<Datasource>> {
-    return this.respond({ content: this.datasources });
+  listDatasources(pageRequest: PageRequest = {}): Observable<PageResponse<Datasource>> {
+    return this.respond(this.page(this.datasources, pageRequest.page, pageRequest.size));
+  }
+
+  getDatasource(id: string): Observable<Datasource> {
+    return this.respond(this.findDatasource(id));
   }
 
   createDatasource(request: CreateDatasourceRequest): Observable<Datasource> {
@@ -222,10 +291,32 @@ export class MockBatchPilotApi extends BatchPilotApi {
       name: request.name,
       type: request.type,
       status: 'ACTIVE',
-      createdAt: now
+      connectionProperties: this.maskSecrets(request.connectionProperties),
+      createdAt: now,
+      updatedAt: now
     };
     this.datasources = [datasource, ...this.datasources];
     return this.respond(datasource);
+  }
+
+  updateDatasource(id: string, request: UpdateDatasourceRequest): Observable<Datasource> {
+    const existing = this.findDatasource(id);
+    const updated: Datasource = {
+      ...existing,
+      name: request.name,
+      type: request.type,
+      connectionProperties: this.maskSecrets(request.connectionProperties),
+      updatedAt: now
+    };
+    this.datasources = this.datasources.map((datasource) => (datasource.id === id ? updated : datasource));
+    return this.respond(updated);
+  }
+
+  deactivateDatasource(id: string): Observable<void> {
+    this.datasources = this.datasources.map((datasource) =>
+      datasource.id === id ? { ...datasource, status: 'INACTIVE', updatedAt: now } : datasource
+    );
+    return this.respond(undefined);
   }
 
   testDatasource(id: string): Observable<DatasourceTestResult> {
@@ -244,10 +335,27 @@ export class MockBatchPilotApi extends BatchPilotApi {
       model: request.model,
       message: {
         role: 'assistant',
-        content: `I checked ${latestMessage}. The latest failed run is run-1041 in the scoring step.`
+        content: `I checked ${latestMessage}. The latest failed run is run-1041 in the normalize step.`
       },
-      toolCalls: request.tools.map((tool) => ({ name: tool, status: 'mocked' }))
+      toolCalls: request.tools.map((tool) => ({ name: tool, arguments: {} }))
     });
+  }
+
+  listModelProviders(pageRequest: PageRequest = {}): Observable<PageResponse<ModelProviderConfig>> {
+    return this.respond(this.page(this.modelProviders, pageRequest.page, pageRequest.size));
+  }
+
+  createModelProvider(request: CreateModelProviderConfigRequest): Observable<ModelProviderConfig> {
+    const provider: ModelProviderConfig = {
+      ...request,
+      id: `provider-${crypto.randomUUID()}`,
+      properties: this.maskProviderProperties(request.properties),
+      active: true,
+      createdAt: now,
+      updatedAt: now
+    };
+    this.modelProviders = [provider, ...this.modelProviders];
+    return this.respond(provider);
   }
 
   listMcpTools(): Observable<McpToolsResponse> {
@@ -267,6 +375,10 @@ export class MockBatchPilotApi extends BatchPilotApi {
     });
   }
 
+  listMcpAuditLogs(pageRequest: PageRequest = {}): Observable<PageResponse<McpAuditLog>> {
+    return this.respond(this.page(this.mcpAuditLogs, pageRequest.page, pageRequest.size));
+  }
+
   getHealth(): Observable<HealthResponse> {
     return this.respond({ status: 'UP', components: { api: { status: 'MOCK' } } });
   }
@@ -277,6 +389,36 @@ export class MockBatchPilotApi extends BatchPilotApi {
 
   private findWorkflow(id: string): Workflow {
     return this.workflows.find((workflow) => workflow.id === id) ?? this.workflows[0];
+  }
+
+  private findDatasource(id: string): Datasource {
+    return this.datasources.find((datasource) => datasource.id === id) ?? this.datasources[0];
+  }
+
+  private page<T>(content: readonly T[], page = 0, size = 20): PageResponse<T> {
+    const start = page * size;
+    return {
+      content: content.slice(start, start + size),
+      page,
+      size,
+      totalElements: content.length
+    };
+  }
+
+  private maskSecrets(properties: Datasource['connectionProperties']): Datasource['connectionProperties'] {
+    return Object.fromEntries(
+      Object.entries(properties).map(([key, value]) => [key, this.isSecretKey(key) ? '****' : value])
+    );
+  }
+
+  private maskProviderProperties(properties: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(
+      Object.entries(properties).map(([key, value]) => [key, this.isSecretKey(key) ? '****' : value])
+    );
+  }
+
+  private isSecretKey(key: string): boolean {
+    return ['password', 'secret', 'apikey', 'api_key', 'token'].includes(key.toLowerCase());
   }
 
   private respond<T>(value: T): Observable<T> {
