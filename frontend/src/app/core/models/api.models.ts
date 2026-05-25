@@ -187,6 +187,7 @@ export interface CreateModelProviderConfigRequest {
 export interface McpAuditLog {
   readonly id: string;
   readonly toolName: string;
+  readonly requester?: string;
   readonly arguments: string;
   readonly result: string;
   readonly errorMessage: string | null;

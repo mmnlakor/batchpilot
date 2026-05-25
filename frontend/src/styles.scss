@@ -227,6 +227,11 @@ a {
   background: transparent;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .page-stack {
   display: grid;
   gap: 20px;
@@ -309,7 +314,7 @@ a {
 
 .table-row {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(110px, 1fr)) minmax(160px, auto);
   align-items: center;
   gap: 14px;
   min-height: 58px;
@@ -379,6 +384,15 @@ a {
   gap: 10px;
 }
 
+.toolbar select {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  color: var(--text);
+  background: #11141a;
+}
+
 .field {
   display: grid;
   gap: 6px;
@@ -405,6 +419,38 @@ a {
 .field textarea {
   min-height: 108px;
   resize: vertical;
+}
+
+.notice {
+  margin: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--muted);
+  background: #171a20;
+}
+
+.error-text {
+  color: var(--danger);
+}
+
+.code-block {
+  overflow: auto;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--muted);
+  background: #101319;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .designer-canvas {
@@ -505,6 +551,10 @@ a {
   }
 
   .designer-canvas {
+    grid-template-columns: 1fr;
+  }
+
+  .step-grid {
     grid-template-columns: 1fr;
   }
 }

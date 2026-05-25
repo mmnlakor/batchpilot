@@ -179,6 +179,7 @@ export class MockBatchPilotApi extends BatchPilotApi {
     {
       id: 'audit-1',
       toolName: 'list_workflows',
+      requester: 'ai-assistant',
       arguments: '{}',
       result: '{"count":2}',
       errorMessage: null,
@@ -187,6 +188,7 @@ export class MockBatchPilotApi extends BatchPilotApi {
     {
       id: 'audit-2',
       toolName: 'get_run_status',
+      requester: 'ai-assistant',
       arguments: '{"runId":"run-1041"}',
       result: '{}',
       errorMessage: 'Run step failed validation',
