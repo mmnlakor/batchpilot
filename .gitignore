@@ -7,9 +7,6 @@ target/
 hs_err_pid*
 replay_pid*
 
-# Maven Wrapper (keep properties, ignore jar)
-.mvn/wrapper/maven-wrapper.jar
-
 # Node / Angular
 node_modules/
 dist/
