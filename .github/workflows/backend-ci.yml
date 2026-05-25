@@ -5,11 +5,17 @@ on:
     branches: [dev, prod]
     paths:
       - 'backend/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [dev, prod]
     paths:
       - 'backend/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - '.github/workflows/backend-ci.yml'
 
 jobs:
@@ -28,4 +34,4 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: mvn -B -f backend/pom.xml verify
+        run: ./mvnw -B clean verify

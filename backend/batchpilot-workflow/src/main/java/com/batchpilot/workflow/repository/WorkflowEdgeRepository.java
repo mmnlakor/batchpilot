@@ -13,6 +13,6 @@ public interface WorkflowEdgeRepository extends ListCrudRepository<WorkflowEdge,
     List<WorkflowEdge> findByWorkflowId(String workflowId);
 
     @Modifying
-    @Query("DELETE FROM workflow_edge WHERE workflow_id = :workflowId")
+    @Query("DELETE FROM \"workflow_edge\" WHERE \"workflow_id\" = :workflowId")
     void deleteByWorkflowId(@Param("workflowId") String workflowId);
 }

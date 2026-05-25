@@ -26,6 +26,16 @@ BatchPilot uses **Spring Data JDBC** (not JPA) for MVP persistence:
 - Repositories extend `CrudRepository` / `ListCrudRepository`
 - Optimistic locking via `@Version` on mutable aggregate roots (`lockVersion` field)
 - Schema managed by Flyway migrations in `batchpilot-app`
+- Flyway DDL uses quoted lowercase identifiers so H2 dev/test and PostgreSQL uat/prod align with Spring Data JDBC SQL
+
+### Internal metadata database vs external datasources
+
+| Role | Technology | Profiles | Purpose |
+|------|------------|----------|---------|
+| **Internal metadata DB** | H2 (dev/test) or PostgreSQL (uat/prod) | `dev`, `test`, `uat`, `prod` | Stores workflows, runs, datasource *definitions*, AI provider config, MCP audit logs, Spring Batch metadata |
+| **External datasources** | Registered via API (`POSTGRES`, `MYSQL`, `SNOWFLAKE`, etc.) | N/A — connector types | Connections that batch/transform steps use at execution time; not the app’s own persistence store |
+
+H2 is only the embedded metadata database for local development and automated tests. Customer or warehouse databases are modeled as `DataSourceConnection` records, not as replacements for the internal H2/PostgreSQL app database.
 
 Mutable aggregate roots with audit fields and optimistic locking:
 
@@ -89,8 +99,8 @@ batchpilot-api (REST controller)
 
 | Profile | Database | Spring Batch schema | Migration |
 |---------|----------|---------------------|-----------|
-| `dev` | H2 file (`./data/batchpilot-dev`) | `initialize-schema: always` | Flyway |
-| `test` | H2 in-memory | `initialize-schema: always` | Flyway |
+| `dev` | H2 file (`./data/batchpilot-dev`) | `initialize-schema: never` (Flyway creates `BATCH_*` tables) | Flyway |
+| `test` | H2 in-memory | `initialize-schema: never` | Flyway |
 | `uat` | PostgreSQL | `initialize-schema: never` | Flyway |
 | `prod` | PostgreSQL (env vars, no default passwords) | `initialize-schema: never` | Flyway |
 

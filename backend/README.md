@@ -2,7 +2,7 @@
 
 Maven multi-module modular monolith for workflow orchestration on Spring Batch.
 
-Persistence uses **Spring Data JDBC** (not JPA). See [../docs/architecture.md](../docs/architecture.md) for details.
+Persistence uses **Spring Data JDBC** (not JPA). Domain tables use lowercase snake_case names; Flyway DDL quotes identifiers so H2 dev/test and PostgreSQL uat/prod match the SQL Spring Data JDBC generates. Application-assigned ids use `NewJdbcAggregate` (`Persistable`) so inserts are not mistaken for updates. H2 dev/test URLs set `DATABASE_TO_LOWER` and `CASE_INSENSITIVE_IDENTIFIERS` for compatibility with Spring Batch metadata tables (also created by Flyway). See [../docs/architecture.md](../docs/architecture.md) for details.
 
 ## Modules
 
@@ -25,16 +25,21 @@ Only `batchpilot-app` is executable.
 ## Prerequisites
 
 - JDK 21
-- Maven 3.9+
+- `curl` and `python3` (for `scripts/smoke-test.sh` only)
+- Maven Wrapper (`./mvnw`) — global Maven is optional
 
-## Build
+## Build and tests
 
 CI runs on push/PR to `dev` and `prod` via GitHub Actions.
 
 ```bash
 cd backend
-mvn verify
+./mvnw clean verify
 ```
+
+From the repository root, `../mvnw clean verify` also works (root wrapper delegates to `backend/pom.xml`).
+
+`ApiSmokeIntegrationTest` runs in the `test` profile and exercises health, workflows, runs (including a `BATCH_JOB` step), datasources, jobs, and MCP tools over MockMvc.
 
 ## Run (dev profile)
 
@@ -42,7 +47,7 @@ Uses H2 file database at `./data/batchpilot-dev` and enables H2 console.
 
 ```bash
 cd backend
-mvn -pl batchpilot-app spring-boot:run -Dspring-boot.run.profiles=dev
+./mvnw -pl batchpilot-app spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 | Resource | URL |
@@ -52,14 +57,37 @@ mvn -pl batchpilot-app spring-boot:run -Dspring-boot.run.profiles=dev
 | OpenAPI JSON | http://localhost:8080/v3/api-docs |
 | H2 console | http://localhost:8080/h2-console |
 
-H2 JDBC URL: `jdbc:h2:file:./data/batchpilot-dev` (user: `sa`, empty password)
+**H2 console:** JDBC URL `jdbc:h2:file:./data/batchpilot-dev`, user `sa`, empty password.
+
+**After Flyway schema changes:** delete the `data/` directory (or `data/batchpilot-dev*`) so Flyway can re-apply migrations; checksum changes on `V1__init.sql` will otherwise fail startup.
+
+## Run (test profile, manual smoke)
+
+In-memory H2 metadata DB; same schema as JUnit tests. Useful for smoke without touching dev data.
+
+```bash
+cd backend
+./mvnw -pl batchpilot-app -am package -DskipTests
+java -jar batchpilot-app/target/batchpilot-app-0.1.0-SNAPSHOT.jar \
+  --spring.profiles.active=test \
+  --server.port=18080
+```
+
+In another terminal:
+
+```bash
+cd backend
+./scripts/smoke-test.sh
+```
+
+The script calls health, workflows, runs, datasources, jobs, and MCP endpoints; creates a sample `BATCH_JOB` workflow; triggers a run; and exits non-zero on failure. Uses `python3` stdlib JSON only (no jq). Override base URL with `BASE_URL=http://localhost:8080 ./scripts/smoke-test.sh`.
 
 ## Profiles
 
 | Profile | Database | Notes |
 |---------|----------|-------|
-| `dev` | H2 file (`./data/batchpilot-dev`) | H2 console enabled, batch schema auto-init |
-| `test` | H2 in-memory | Used by JUnit tests |
+| `dev` | H2 file (`./data/batchpilot-dev`) | Internal metadata DB; H2 console enabled |
+| `test` | H2 in-memory | JUnit, `ApiSmokeIntegrationTest`, manual jar smoke on port 18080 |
 | `uat` | PostgreSQL | Defaults to `localhost:5432/batchpilot` |
 | `prod` | PostgreSQL | Requires env vars (no defaults) |
 
@@ -92,10 +120,41 @@ export OLLAMA_BASE_URL=http://ollama-host:11434
 
 See [../docs/api-contract.md](../docs/api-contract.md) for full contract details.
 
+## Smoke curl commands
+
+Replace `BASE` with `http://localhost:8080` (dev) or `http://localhost:18080` (test jar).
+
+```bash
+BASE=http://localhost:18080
+
+curl -s "$BASE/api/v1/health"
+curl -s "$BASE/api/v1/workflows"
+
+curl -s -X POST "$BASE/api/v1/workflows" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "demo",
+    "description": "Sample workflow",
+    "steps": [
+      {"id": "step1", "name": "Sample Batch", "type": "BATCH_JOB", "dependsOn": []}
+    ]
+  }'
+
+# Use workflow id from create response
+curl -s -X POST "$BASE/api/v1/runs" \
+  -H 'Content-Type: application/json' \
+  -d '{"workflowId": "WORKFLOW_ID", "parameters": {}}'
+
+curl -s "$BASE/api/v1/runs"
+curl -s "$BASE/api/v1/datasources?page=0&size=20"
+curl -s "$BASE/api/v1/jobs?page=0&size=20"
+curl -s "$BASE/api/v1/mcp/tools"
+```
+
 ## Sample workflow run
 
 ```bash
-# Create workflow
+# Create workflow (dev on 8080)
 curl -s -X POST http://localhost:8080/api/v1/workflows \
   -H 'Content-Type: application/json' \
   -d '{
@@ -112,8 +171,10 @@ curl -s -X POST http://localhost:8080/api/v1/runs \
   -d '{"workflowId": "WORKFLOW_ID", "parameters": {}}'
 ```
 
+Expected: run `status` is `COMPLETED` or `FAILED`, node runs are persisted, and no JDBC/SQL grammar errors.
+
 ## Flyway
 
 Migrations live in `batchpilot-app/src/main/resources/db/migration/`.
 
-Schema is applied automatically on startup for all profiles.
+Schema is applied automatically on startup for all profiles. Identifiers are quoted lowercase in SQL so Spring Data JDBC, H2, and PostgreSQL stay aligned. `V1__init.sql` also includes Spring Batch `BATCH_*` tables; `spring.batch.jdbc.initialize-schema` is `never` for dev/test so Flyway remains the single source of schema truth.

@@ -13,6 +13,6 @@ public interface WorkflowNodeRepository extends ListCrudRepository<WorkflowNode,
     List<WorkflowNode> findByWorkflowId(String workflowId);
 
     @Modifying
-    @Query("DELETE FROM workflow_node WHERE workflow_id = :workflowId")
+    @Query("DELETE FROM \"workflow_node\" WHERE \"workflow_id\" = :workflowId")
     void deleteByWorkflowId(@Param("workflowId") String workflowId);
 }

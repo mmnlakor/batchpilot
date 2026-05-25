@@ -1,20 +1,23 @@
 package com.batchpilot.mcp.domain;
 
+import com.batchpilot.core.domain.NewJdbcAggregate;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.Instant;
 
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Table("mcp_tool_audit_log")
-public class McpToolAuditLog {
+public class McpToolAuditLog extends NewJdbcAggregate<String> {
 
     @Id
     private String id;

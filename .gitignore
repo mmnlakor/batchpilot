@@ -37,6 +37,7 @@ out/
 bin/
 
 # OS
+__MACOSX/
 .DS_Store
 .DS_Store?
 ._*
