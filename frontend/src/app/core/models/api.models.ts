@@ -63,6 +63,8 @@ export interface RunStep {
   readonly status: RunStepStatus;
   readonly batchJobExecutionId: number | null;
   readonly errorMessage: string | null;
+  readonly startedAt?: string;
+  readonly completedAt?: string;
 }
 
 export interface Run {

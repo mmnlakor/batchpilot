@@ -46,14 +46,14 @@ export const routes: Routes = [
       },
       {
         path: 'ai-assistant',
-        loadComponent: () => import('./features/ai-assistant/ai-assistant.component').then((m) => m.AiAssistantComponent),
-        title: 'AI Assistant | BatchPilot'
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
       },
       {
         path: 'model-providers',
         loadComponent: () =>
           import('./features/model-providers/model-providers.component').then((m) => m.ModelProvidersComponent),
-        title: 'Model Providers | BatchPilot'
+        title: 'AI Models | BatchPilot'
       },
       {
         path: 'mcp-tools',

@@ -14,8 +14,8 @@ import { ModelProviderType } from '@core/models/api.models';
     <div class="page-stack">
       <div class="section-header">
         <div>
-          <h2>Model Providers</h2>
-          <p>Create model provider configurations used by the AI chat endpoint.</p>
+          <h2>AI Models</h2>
+          <p>Configure model providers used by the AI chat endpoint.</p>
         </div>
         <button class="primary-button" type="button" (click)="createProvider()">Create provider</button>
       </div>

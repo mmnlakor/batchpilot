@@ -121,9 +121,30 @@ export class MockBatchPilotApi extends BatchPilotApi {
       startedAt: '2026-05-25T01:00:00Z',
       completedAt: '2026-05-25T01:17:31Z',
       steps: [
-        { stepId: 'extract-ledger', status: 'COMPLETED', batchJobExecutionId: 10421, errorMessage: null },
-        { stepId: 'normalize', status: 'COMPLETED', batchJobExecutionId: 10422, errorMessage: null },
-        { stepId: 'variance-check', status: 'COMPLETED', batchJobExecutionId: 10423, errorMessage: null }
+        {
+          stepId: 'extract-ledger',
+          status: 'COMPLETED',
+          batchJobExecutionId: 10421,
+          errorMessage: null,
+          startedAt: '2026-05-25T01:00:02Z',
+          completedAt: '2026-05-25T01:05:10Z'
+        },
+        {
+          stepId: 'normalize',
+          status: 'COMPLETED',
+          batchJobExecutionId: 10422,
+          errorMessage: null,
+          startedAt: '2026-05-25T01:05:11Z',
+          completedAt: '2026-05-25T01:12:40Z'
+        },
+        {
+          stepId: 'variance-check',
+          status: 'COMPLETED',
+          batchJobExecutionId: 10423,
+          errorMessage: null,
+          startedAt: '2026-05-25T01:12:41Z',
+          completedAt: '2026-05-25T01:17:31Z'
+        }
       ]
     },
     {
@@ -133,9 +154,28 @@ export class MockBatchPilotApi extends BatchPilotApi {
       startedAt: '2026-05-25T00:15:00Z',
       completedAt: '2026-05-25T00:21:04Z',
       steps: [
-        { stepId: 'extract-ledger', status: 'COMPLETED', batchJobExecutionId: 10411, errorMessage: null },
-        { stepId: 'normalize', status: 'FAILED', batchJobExecutionId: 10412, errorMessage: 'Source row failed validation' },
-        { stepId: 'variance-check', status: 'PENDING', batchJobExecutionId: null, errorMessage: null }
+        {
+          stepId: 'extract-ledger',
+          status: 'COMPLETED',
+          batchJobExecutionId: 10411,
+          errorMessage: null,
+          startedAt: '2026-05-25T00:15:01Z',
+          completedAt: '2026-05-25T00:17:22Z'
+        },
+        {
+          stepId: 'normalize',
+          status: 'FAILED',
+          batchJobExecutionId: 10412,
+          errorMessage: 'Source row failed validation',
+          startedAt: '2026-05-25T00:17:23Z',
+          completedAt: '2026-05-25T00:21:04Z'
+        },
+        {
+          stepId: 'variance-check',
+          status: 'PENDING',
+          batchJobExecutionId: null,
+          errorMessage: null
+        }
       ]
     },
     {
@@ -144,8 +184,21 @@ export class MockBatchPilotApi extends BatchPilotApi {
       status: 'RUNNING',
       startedAt: '2026-05-25T09:52:10Z',
       steps: [
-        { stepId: 'fetch-file', status: 'COMPLETED', batchJobExecutionId: 10401, errorMessage: null },
-        { stepId: 'dedupe', status: 'RUNNING', batchJobExecutionId: 10402, errorMessage: null }
+        {
+          stepId: 'fetch-file',
+          status: 'COMPLETED',
+          batchJobExecutionId: 10401,
+          errorMessage: null,
+          startedAt: '2026-05-25T09:52:11Z',
+          completedAt: '2026-05-25T09:55:00Z'
+        },
+        {
+          stepId: 'dedupe',
+          status: 'RUNNING',
+          batchJobExecutionId: 10402,
+          errorMessage: null,
+          startedAt: '2026-05-25T09:55:01Z'
+        }
       ]
     }
   ];
