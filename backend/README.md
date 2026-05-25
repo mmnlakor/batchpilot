@@ -2,7 +2,7 @@
 
 Maven multi-module modular monolith for workflow orchestration on Spring Batch.
 
-Persistence uses **Spring Data JDBC** (not JPA). Domain tables use lowercase snake_case names; Flyway DDL quotes identifiers so H2 dev/test and PostgreSQL uat/prod match the SQL Spring Data JDBC generates. Application-assigned ids use `NewJdbcAggregate` (`Persistable`) so inserts are not mistaken for updates. H2 dev/test URLs set `DATABASE_TO_LOWER` and `CASE_INSENSITIVE_IDENTIFIERS` for compatibility with Spring Batch metadata tables (also created by Flyway). See [../docs/architecture.md](../docs/architecture.md) for details.
+Persistence uses **Spring Data JDBC** (not JPA). Domain tables use lowercase snake_case names; Flyway DDL quotes identifiers so H2 dev/test and PostgreSQL uat/prod match the SQL Spring Data JDBC generates. Application-assigned ids use `NewJdbcAggregate` (`Persistable`) so inserts are not mistaken for updates. H2 dev/test URLs set `DATABASE_TO_LOWER` and `CASE_INSENSITIVE_IDENTIFIERS` for compatibility with Spring Batch metadata tables (also created by Flyway).
 
 ## Modules
 
@@ -24,30 +24,44 @@ Only `batchpilot-app` is executable.
 
 ## Prerequisites
 
-- JDK 21
-- `curl` and `python3` (for `scripts/smoke-test.sh` only)
-- Maven Wrapper (`./mvnw`) — global Maven is optional
+- **JDK 21** (required — Spring Boot 3.4 / Mockito tests fail on JDK 26+)
+- **IntelliJ IDEA** (recommended) with Maven import of `backend/pom.xml`, or **Maven 3.9+** on the PATH for terminal/CI
+
+### IntelliJ IDEA
+
+1. **File → Project Structure → Project → SDK:** `21` (e.g. `21.0.8`)
+2. **Settings → Build, Execution, Deployment → Build Tools → Maven → Importing → JDK for importer:** `21`
+3. **Settings → Build, Execution, Deployment → Build Tools → Maven → Runner → JRE:** `21` (or “Use Project JDK” with project SDK set to 21)
+4. **Run → Edit Configurations →** `BatchPilotApplication`: profile `dev`, working directory `backend`, JRE **21**
+
+If Maven tests fail with `Java 26 is not supported by Byte Buddy`, the build is using the wrong JDK — switch Runner JRE to 21, not 26.
 
 ## Build and tests
 
-CI runs on push/PR to `dev` and `prod` via GitHub Actions.
+CI runs on push/PR to `dev` and `prod` via GitHub Actions (`mvn -B clean verify` in `backend/`).
+
+In IntelliJ: Maven → `batchpilot-backend` → `verify`, or run tests under `src/test/java`.
+
+`ApiSmokeIntegrationTest` runs in the `test` profile and exercises health, workflows, runs (including a `BATCH_JOB` step), datasources, jobs, and MCP tools over MockMvc.
+
+Terminal (optional):
 
 ```bash
 cd backend
-./mvnw clean verify
+mvn clean verify
 ```
-
-From the repository root, `../mvnw clean verify` also works (root wrapper delegates to `backend/pom.xml`).
-
-`ApiSmokeIntegrationTest` runs in the `test` profile and exercises health, workflows, runs (including a `BATCH_JOB` step), datasources, jobs, and MCP tools over MockMvc.
 
 ## Run (dev profile)
 
 Uses H2 file database at `./data/batchpilot-dev` and enables H2 console.
 
+**IntelliJ:** Run `BatchPilotApplication` with active profile `dev` and working directory `backend`.
+
+**Terminal (optional):**
+
 ```bash
 cd backend
-./mvnw -pl batchpilot-app spring-boot:run -Dspring-boot.run.profiles=dev
+mvn -pl batchpilot-app spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 | Resource | URL |
@@ -61,33 +75,24 @@ cd backend
 
 **After Flyway schema changes:** delete the `data/` directory (or `data/batchpilot-dev*`) so Flyway can re-apply migrations; checksum changes on `V1__init.sql` will otherwise fail startup.
 
-## Run (test profile, manual smoke)
+## Run (test profile, optional manual HTTP)
 
-In-memory H2 metadata DB; same schema as JUnit tests. Useful for smoke without touching dev data.
+In-memory H2 metadata DB; same schema as JUnit tests. Prefer **`ApiSmokeIntegrationTest`** in the IDE or `mvn verify`. To hit a running server manually, package and run the jar, then use the curl examples below (`BASE=http://localhost:18080`).
 
 ```bash
 cd backend
-./mvnw -pl batchpilot-app -am package -DskipTests
+mvn -pl batchpilot-app -am package -DskipTests
 java -jar batchpilot-app/target/batchpilot-app-0.1.0-SNAPSHOT.jar \
   --spring.profiles.active=test \
   --server.port=18080
 ```
-
-In another terminal:
-
-```bash
-cd backend
-./scripts/smoke-test.sh
-```
-
-The script calls health, workflows, runs, datasources, jobs, and MCP endpoints; creates a sample `BATCH_JOB` workflow; triggers a run; and exits non-zero on failure. Uses `python3` stdlib JSON only (no jq). Override base URL with `BASE_URL=http://localhost:8080 ./scripts/smoke-test.sh`.
 
 ## Profiles
 
 | Profile | Database | Notes |
 |---------|----------|-------|
 | `dev` | H2 file (`./data/batchpilot-dev`) | Internal metadata DB; H2 console enabled |
-| `test` | H2 in-memory | JUnit, `ApiSmokeIntegrationTest`, manual jar smoke on port 18080 |
+| `test` | H2 in-memory | JUnit, `ApiSmokeIntegrationTest`, optional manual jar on port 18080 |
 | `uat` | PostgreSQL | Defaults to `localhost:5432/batchpilot` |
 | `prod` | PostgreSQL | Requires env vars (no defaults) |
 
@@ -118,7 +123,7 @@ export OLLAMA_BASE_URL=http://ollama-host:11434
 - `POST /api/v1/ai/chat`, `GET/POST /api/v1/ai/providers`
 - `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{name}/invoke`, `GET /api/v1/mcp/audit-logs`
 
-See [../docs/api-contract.md](../docs/api-contract.md) for full contract details.
+Full request/response shapes are available at `http://localhost:8080/swagger-ui.html` when the app is running.
 
 ## Smoke curl commands
 
@@ -172,6 +177,10 @@ curl -s -X POST http://localhost:8080/api/v1/runs \
 ```
 
 Expected: run `status` is `COMPLETED` or `FAILED`, node runs are persisted, and no JDBC/SQL grammar errors.
+
+### REST datasource test
+
+For type `REST`, **Test** performs an HTTP `GET` to the URL in connection properties (e.g. `http://localhost:8080/api/v1/health`). Leave password empty if not required. The UI shows the HTTP status and a short response preview at the top of the Data Sources page.
 
 ## Flyway
 
