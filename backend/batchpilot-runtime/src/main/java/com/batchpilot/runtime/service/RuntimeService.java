@@ -145,7 +145,9 @@ public class RuntimeService {
                 nodeRun.getNodeKey(),
                 nodeRun.getStatus(),
                 nodeRun.getBatchJobExecutionId(),
-                nodeRun.getErrorMessage()
+                nodeRun.getErrorMessage(),
+                nodeRun.getStartedAt(),
+                nodeRun.getCompletedAt()
             ))
             .toList();
 
