@@ -17,6 +17,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +113,43 @@ class DatasourceServiceTest {
         assertThat(response.name()).isEqualTo("new-name");
         assertThat(response.type()).isEqualTo(DatasourceType.MYSQL);
         assertThat(response.connectionProperties().get("password")).isEqualTo("****");
+    }
+
+    @Test
+    void testConnectionRestPerformsHttpGet() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/health", exchange -> {
+            byte[] body = "{\"status\":\"UP\"}".getBytes();
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        server.start();
+        int port = server.getAddress().getPort();
+
+        try {
+            Instant now = Instant.now();
+            DataSourceConnection existing = DataSourceConnection.builder()
+                .id("ds-rest")
+                .name("health-api")
+                .type(DatasourceType.REST)
+                .status(DatasourceStatus.ACTIVE)
+                .connectionProperties("{\"url\":\"http://127.0.0.1:" + port + "/health\"}")
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+            when(repository.findById("ds-rest")).thenReturn(Optional.of(existing));
+
+            Map<String, Object> result = datasourceService.testConnection("ds-rest");
+
+            assertThat(result.get("success")).isEqualTo(true);
+            assertThat(result.get("message").toString()).contains("HTTP 200");
+            assertThat(result.get("message").toString()).contains("UP");
+            assertThat((Long) result.get("latencyMs")).isGreaterThanOrEqualTo(0L);
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test
