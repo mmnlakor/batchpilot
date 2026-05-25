@@ -14,7 +14,7 @@ public class OpenApiConfig {
         return new OpenAPI()
             .info(new Info()
                 .title("BatchPilot API")
-                .description("Lightweight Dagster-like Spring Batch orchestration platform")
+                .description("Lightweight Spring Batch workflow orchestration platform")
                 .version("0.1.0")
                 .contact(new Contact().name("BatchPilot")));
     }
