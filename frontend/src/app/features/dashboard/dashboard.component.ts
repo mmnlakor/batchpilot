@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { combineLatest, map } from 'rxjs';
 
 import { BatchPilotApi } from '@core/api/batchpilot-api';
+import { environment } from '@env/environment';
 
 @Component({
   selector: 'bp-dashboard',
@@ -31,7 +32,7 @@ import { BatchPilotApi } from '@core/api/batchpilot-api';
           </article>
         </div>
 
-        <div class="grid-2">
+        <div class="dashboard-stack">
           <section class="panel">
             <div class="section-header">
               <div>
@@ -41,7 +42,7 @@ import { BatchPilotApi } from '@core/api/batchpilot-api';
               <a class="ghost-button" routerLink="/runs">View all</a>
             </div>
 
-            <div class="table">
+            <div class="table table-runs">
               <div class="table-row header">
                 <span>Run</span>
                 <span>Workflow</span>
@@ -51,22 +52,19 @@ import { BatchPilotApi } from '@core/api/batchpilot-api';
               </div>
               @for (run of vm.runs; track run.id) {
                 <div class="table-row">
-                  <strong>{{ run.id }}</strong>
-                  <span class="muted">{{ vm.workflowNames.get(run.workflowId) ?? run.workflowId }}</span>
+                  <strong class="cell-clip" [title]="run.id">{{ run.id }}</strong>
+                  <span class="muted cell-clip" [title]="vm.workflowLabel(run)">{{ vm.workflowLabel(run) }}</span>
                   <span class="status {{ run.status.toLowerCase() }}">{{ run.status }}</span>
-                  <span class="muted">{{ run.startedAt | date: 'short' }}</span>
-                  <a class="ghost-button" routerLink="/runs">Inspect</a>
+                  <span class="muted cell-clip">{{ run.startedAt | date: 'short' }}</span>
+                  <a class="ghost-button table-action" routerLink="/runs">Inspect</a>
                 </div>
               }
             </div>
           </section>
 
-          <section class="panel">
+          <section class="panel dashboard-snapshot">
             <div class="section-header">
-              <div>
-                <h2>Operational Snapshot</h2>
-                <p>Mocked locally until the backend is running.</p>
-              </div>
+              <h2>Operational Snapshot</h2>
             </div>
 
             <div class="grid-3">
@@ -95,17 +93,25 @@ export class DashboardComponent {
     map(({ workflows, runs, datasources }) => {
       const failedRuns = runs.content.filter((run) => run.status === 'FAILED').length;
       const workflowNames = new Map(workflows.content.map((workflow) => [workflow.id, workflow.name]));
+      const workflowLabel = (run: (typeof runs.content)[number]): string =>
+        workflowNames.get(run.workflowId) ?? run.workflowId;
+
+      const apiContract = environment.useMockApi
+        ? 'Mock client enabled in environment.ts (useMockApi: true).'
+        : `REST client calling ${environment.apiBaseUrl}.`;
+
       return {
         activeWorkflows: workflows.content.filter((workflow) => workflow.status === 'ACTIVE').length,
         runsToday: runs.content.length,
         failureRate: runs.content.length === 0 ? 0 : Math.round((failedRuns / runs.content.length) * 100),
         activeDatasources: datasources.content.filter((datasource) => datasource.status === 'ACTIVE').length,
         workflowNames,
-        runs: runs.content,
+        workflowLabel,
+        runs: runs.content.slice(0, 8),
         snapshot: [
           { label: 'Queue posture', value: 'No backlog beyond currently running workflow steps.' },
           { label: 'AI readiness', value: 'Assistant tools are available through the MCP endpoint.' },
-          { label: 'API contract', value: 'REST client targets /api/v1 with mock fallback enabled.' }
+          { label: 'API contract', value: apiContract }
         ]
       };
     })
