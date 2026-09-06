@@ -129,7 +129,7 @@ Only **`batchpilot-app`** is executable. Deeper backend notes: [backend/README.m
 
 ## Frontend
 
-Angular 19+, standalone components, lazy-loaded routes. Feature areas: dashboard, workflows, designer, runs, data sources, AI assistant, model providers, MCP tools, audit logs, settings.
+Angular 19, standalone components, lazy-loaded routes. Feature areas: dashboard, workflows, designer, runs, data sources, AI assistant, model providers, MCP tools, audit logs, settings.
 
 Details: [frontend/README.md](frontend/README.md).
 
